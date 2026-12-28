@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/tool]
+    schedule:
+      interval: weekly
+    # New releases wait a while, because these actions run next to the signing key.
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]

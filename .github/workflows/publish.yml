@@ -1,0 +1,74 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths: [os.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the signing key and waits for a maintainer's approval.
+    environment: publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Refuse an outdated commit
+        shell: bash
+        run: |
+          head=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1) || true
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main is at ${head:-an unknown commit}, not $GITHUB_SHA. Start Publish again from the Actions tab." >&2
+            exit 1
+          fi
+      - uses: ./.github/actions/tool
+      - name: Check the list
+        run: ./validate.sh
+        env:
+          CATALOG_LIVE: ${{ vars.CATALOG_LIVE }}
+      - name: Set the serial and date
+        run: |
+          mkdir -p site/v1
+          nebla-oscatalog stamp os.json site/v1/os.json
+      - name: Sign
+        run: nebla-oscatalog sign site/v1/os.json site/v1/os.json.sig
+        env:
+          NEBLA_CATALOG_KEY: ${{ secrets.NEBLA_CATALOG_KEY }}
+      - name: Verify with the public key in this repo
+        run: nebla-oscatalog verify -key "$(cat active.pub)" site/v1/os.json site/v1/os.json.sig
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+
+  deploy:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://catalog.nebla.dev/v1/os.json
+    steps:
+      # Re-running only this job must not put an older list back.
+      - name: Refuse an outdated commit
+        shell: bash
+        run: |
+          head=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1) || true
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "main is at ${head:-an unknown commit}, not $GITHUB_SHA. Start Publish again from the Actions tab." >&2
+            exit 1
+          fi
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

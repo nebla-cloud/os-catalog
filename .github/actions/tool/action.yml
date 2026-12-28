@@ -1,0 +1,12 @@
+name: Install the catalog tool
+description: Installs nebla-oscatalog from the main Nebla repo at a fixed commit.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version: "1.27.5"
+        cache: false
+    # The commit decides what may be signed, so change it only on purpose.
+    - run: go install github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@ae76d865ebf75a76df8b89bb6aaea636efa6706b
+      shell: bash
