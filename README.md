@@ -23,8 +23,18 @@ disk size, shutdown, rebuild and delete.
 ## Publishing
 
 Merging a change to `os.json` starts the Publish workflow. It waits for a maintainer to approve it, then signs the list and
-publishes it. Only the signing step is given the key. If `main` has moved on in the meantime, the run is refused, and you start
-Publish again from the Actions tab.
+pushes the signed files to the `published` branch. Only the signing step is given the key. If `main` has moved on in the
+meantime, the run is refused, and you start Publish again from the Actions tab.
+
+Coolify builds `published` with the files from [`deploy`](deploy) and serves it at `catalog.nebla.dev`. The run fails if the new
+list isn't online within 10 minutes. The list is signed before it gets there, so panels refuse one that was changed on the
+server. Don't commit to `published` by hand.
+
+A change to `deploy` goes online with the next publish, so start Publish from the Actions tab after merging one, such as an nginx
+update.
+
+Publishing first compares the new list with the one online. If the server is down, bring it back in Coolify first, by redeploying
+or rolling back the `os-catalog` app.
 
 The scripts, workflows and tool version in this repo run in the same job as the signing step. Review changes to them, including
 Dependabot's, as carefully as a change to the list.
@@ -42,6 +52,16 @@ go run github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@ae76d865ebf75a76df8b89bb
 ```
 
 `active.pub` is the key in use. `spare.pub` is a second key that panels also trust, in case the first one has to be replaced.
+
+## If the active key leaks
+
+1. In the `publish` environment, replace the secret `NEBLA_CATALOG_KEY` with the spare key. In this repo, swap the contents of
+   `active.pub` and `spare.pub`, so the list that is still online passes the check. Then publish. Panels take this list over any
+   list signed with the old key, whatever its serial.
+2. From then on, sign every list with the spare key. Panels that have saved a list signed with it refuse the old key.
+3. Make a new spare key and put its public key in `spare.pub`. Release a Nebla version whose `ListKeys` are the old spare first
+   and the new spare second. A new key must never go before the spare, or panels refuse its lists.
+4. Tell owners to remove or update templates they added while the old key was in use. Panels don't delete them.
 
 ## License
 
