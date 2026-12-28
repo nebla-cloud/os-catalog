@@ -30,6 +30,12 @@ Coolify builds `published` with the files from [`deploy`](deploy) and serves it 
 list isn't online within 10 minutes. The list is signed before it gets there, so panels refuse one that was changed on the
 server. Don't commit to `published` by hand.
 
+A change to `deploy` goes online with the next publish, so start Publish from the Actions tab after merging one, such as an nginx
+update.
+
+Publishing first compares the new list with the one online. If the server is down, bring it back in Coolify first, by redeploying
+or rolling back the `os-catalog` app.
+
 The scripts, workflows and tool version in this repo run in the same job as the signing step. Review changes to them, including
 Dependabot's, as carefully as a change to the list.
 
