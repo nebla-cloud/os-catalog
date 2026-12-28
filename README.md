@@ -47,7 +47,7 @@ To check the published list yourself, run this in a checkout of this repo:
 ```sh
 dir=$(mktemp -d)
 curl -fsS --fail-early --output-dir "$dir" -O https://catalog.nebla.dev/v1/os.json -O https://catalog.nebla.dev/v1/os.json.sig
-go run github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@ae76d865ebf75a76df8b89bb6aaea636efa6706b \
+go run github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@a222b4137aa9a46fe290c26722bcd3b4fb1ab94f \
   verify -key "$(cat active.pub)" "$dir/os.json" "$dir/os.json.sig"
 ```
 
