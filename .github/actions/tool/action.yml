@@ -8,5 +8,5 @@ runs:
         go-version: "1.27.5"
         cache: false
     # The commit decides what may be signed, so change it only on purpose.
-    - run: go install github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@a222b4137aa9a46fe290c26722bcd3b4fb1ab94f
+    - run: go install github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@149b01b89d26fb05412f2eadb5e21c5e2cc4a4f4
       shell: bash

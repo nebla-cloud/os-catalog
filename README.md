@@ -66,7 +66,7 @@ To check the published OS list yourself, run this in a checkout of this repo:
 ```sh
 dir=$(mktemp -d)
 curl -fsS --fail-early --output-dir "$dir" -O https://catalog.nebla.dev/v1/os.json -O https://catalog.nebla.dev/v1/os.json.sig
-go run github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@a222b4137aa9a46fe290c26722bcd3b4fb1ab94f \
+go run github.com/nebla-cloud/nebla/cmd/nebla-oscatalog@149b01b89d26fb05412f2eadb5e21c5e2cc4a4f4 \
   verify -key "$(cat active.pub)" "$dir/os.json" "$dir/os.json.sig"
 ```
 
