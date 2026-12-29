@@ -1,12 +1,14 @@
-# Nebla OS catalog
+# Nebla catalog
 
 The list of operating systems that [Nebla](https://nebla.dev) panels show in the OS store. Panels download it once a day from
 `https://catalog.nebla.dev/v1/os.json` and check its signature before they use it.
 
-The list doesn't contain images or checksums. For each system it says where the distro publishes its cloud images and how to
+A second list, `https://catalog.nebla.dev/v1/apps.json`, holds the one-click apps for new servers. It works the same way.
+
+The OS list doesn't contain images or checksums. For each system it says where the distro publishes its cloud images and how to
 recognise the right file. The panel reads the current checksum from the distro, and Proxmox verifies the download.
 
-## Changing the list
+## Changing the OS list
 
 Edit `os.json` and open a pull request. The check validates the list and looks up the image of every active
 entry on its distro's site.
@@ -20,9 +22,26 @@ entry on its distro's site.
 A new system also has to pass a test on a real Proxmox server before it is merged: build, log in with an SSH key, network,
 disk size, shutdown, rebuild and delete.
 
+## Changing an app
+
+Each app is two files in `apps`: `<key>.json` describes it and `<key>.sh` installs it. `validate.sh` packs them into one list.
+
+**Scripts run as root on members' servers.** Read every changed line, and everything a script downloads and runs.
+
+- The script starts with `#!/bin/bash`, is at most 32 KiB and is safe to run again after it failed halfway.
+- It runs once, after cloud-init, as `nebla-app.service`. An app with a `username` gets its password in `NEBLA_APP_PASSWORD`.
+- The password must not reach a log. The system journal keeps the command line of anything that prints to it.
+- Nobody but the member may be able to claim the app: the admin account exists before the app is reachable.
+- Web apps answer on HTTPS, on the `port` in the JSON file.
+- An app is never deleted. Set `"retired": true`, and new servers can't pick it any more.
+- Servers use the new script from their next rebuild. A running server doesn't change.
+
+A new or changed app also has to pass `TestApps` in the main Nebla repo on a real Proxmox server before it is merged. Copy the
+files to `internal/apps/catalog` there to run it.
+
 ## Publishing
 
-Merging a change to `os.json` starts the Publish workflow. It waits for a maintainer to approve it, then signs the list and
+Merging a change to `os.json` or `apps` starts the Publish workflow. It waits for a maintainer to approve it, then signs both lists and
 pushes the signed files to the `published` branch. Only the signing step is given the key. If `main` has moved on in the
 meantime, the run is refused, and you start Publish again from the Actions tab.
 
@@ -33,7 +52,7 @@ server. Don't commit to `published` by hand.
 A change to `deploy` goes online with the next publish, so start Publish from the Actions tab after merging one, such as an nginx
 update.
 
-Publishing first compares the new list with the one online. If the server is down, bring it back in Coolify first, by redeploying
+Publishing first compares the new lists with those online. If the server is down, bring it back in Coolify first, by redeploying
 or rolling back the `os-catalog` app.
 
 The scripts, workflows and tool version in this repo run in the same job as the signing step. Review changes to them, including
@@ -42,7 +61,7 @@ Dependabot's, as carefully as a change to the list.
 GitHub turns off scheduled workflows after 60 days without activity in a repo. If the weekly check has stopped, turn it on again
 in the Actions tab.
 
-To check the published list yourself, run this in a checkout of this repo:
+To check the published OS list yourself, run this in a checkout of this repo:
 
 ```sh
 dir=$(mktemp -d)
