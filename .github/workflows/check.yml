@@ -15,9 +15,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/tool
-      - name: Check the list
+      - name: Check the lists
         run: ./validate.sh
         env:
           CATALOG_LIVE: ${{ vars.CATALOG_LIVE }}
+          APPS_LIVE: ${{ vars.APPS_LIVE }}
       - name: Find every image on its distro's site
         run: nebla-oscatalog resolve os.json

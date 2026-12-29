@@ -3,7 +3,7 @@ name: Publish
 on:
   push:
     branches: [main]
-    paths: [os.json]
+    paths: [os.json, "apps/**"]
   workflow_dispatch:
 
 permissions:
@@ -33,20 +33,26 @@ jobs:
             exit 1
           fi
       - uses: ./.github/actions/tool
-      - name: Check the list
+      - name: Check the lists
         run: ./validate.sh
         env:
           CATALOG_LIVE: ${{ vars.CATALOG_LIVE }}
+          APPS_LIVE: ${{ vars.APPS_LIVE }}
       - name: Set the serial and date
         run: |
           mkdir -p site/v1
           nebla-oscatalog stamp os.json site/v1/os.json
+          nebla-oscatalog stamp build/apps.json site/v1/apps.json
       - name: Sign
-        run: nebla-oscatalog sign site/v1/os.json site/v1/os.json.sig
+        run: |
+          nebla-oscatalog sign site/v1/os.json site/v1/os.json.sig
+          nebla-oscatalog sign site/v1/apps.json site/v1/apps.json.sig
         env:
           NEBLA_CATALOG_KEY: ${{ secrets.NEBLA_CATALOG_KEY }}
       - name: Verify with the public key in this repo
-        run: nebla-oscatalog verify -key "$(cat active.pub)" site/v1/os.json site/v1/os.json.sig
+        run: |
+          nebla-oscatalog verify -key "$(cat active.pub)" site/v1/os.json site/v1/os.json.sig
+          nebla-oscatalog verify -key "$(cat active.pub)" site/v1/apps.json site/v1/apps.json.sig
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -82,7 +88,7 @@ jobs:
         with:
           name: site
           path: site
-      - name: Push the signed list
+      - name: Push the signed lists
         run: main/deploy/push.sh site published
       - name: Wait until it is online
         run: main/deploy/wait.sh site
